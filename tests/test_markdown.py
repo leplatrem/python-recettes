@@ -48,9 +48,9 @@ def test_local_markdown_recipe_links_resolve_to_recipe_pages(tmp_path: Path) -> 
     build(source, output)
 
     recipe = (output / "recipes" / "flan-coco.html").read_text(encoding="utf-8")
-    assert recipe.count('href="../recipes/caramel.html"') == 4
-    assert 'href="../recipes/caramel.html#etape-2"' in recipe
-    assert 'href="../recipes/cr%C3%A8me%20br%C3%BBl%C3%A9e.html"' in recipe
+    assert recipe.count('href="caramel.html"') == 4
+    assert 'href="caramel.html#etape-2"' in recipe
+    assert 'href="cr%C3%A8me%20br%C3%BBl%C3%A9e.html"' in recipe
     assert 'href="#top"' in recipe
     assert '<img src="../assets/images/flan-coco-1.jpg" alt="photo">' in recipe
 

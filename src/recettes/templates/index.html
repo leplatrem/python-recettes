@@ -3,7 +3,7 @@
 {% block head %}
     <!-- Load recipe pages on hover or touch, where supported (Speculation Rules API). -->
     <script type="speculationrules">
-      {"prefetch": [{"where": {"href_matches": "recipes/*"}, "eagerness": "moderate"}]}
+      {"prefetch": [{"where": {"href_matches": "{{ recipes_folder }}*.html"}, "eagerness": "moderate"}]}
     </script>
     <script type="module" src="assets/app.js?v={{ versions["app.js"] }}"></script>
 {% endblock %}
@@ -23,7 +23,7 @@
       <div class="recipe-grid" id="recipe-grid">
 {% for recipe in recipes %}
         <article class="recipe-card{% if recipe.main_image %} has-image{% endif %}"{% if recipe.lang %} lang="{{ recipe.lang }}"{% endif %} data-search="{{ search_text(recipe) }}" data-tags="{{ recipe.tags|json }}">
-          <a href="{{ recipe_url(recipe) }}"><div class="card-body"><h2>{{ recipe.title }}</h2>
+          <a href="{{ recipe_url(recipe, recipes_folder) }}"><div class="card-body"><h2>{{ recipe.title }}</h2>
             {%- if recipe.excerpt %}<p class="card-excerpt">{{ recipe.excerpt }}</p>{% endif -%}
             <div class="recipe-tags">{% for tag in recipe.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</div></div>
             {%- if recipe.main_image %}{{ picture(recipe, recipe.main_image, "", root="", thumbnail=True, class="card-image") }}{% endif -%}

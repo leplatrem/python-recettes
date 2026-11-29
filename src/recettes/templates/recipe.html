@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "macros.html" import figure, ingredient, picture %}
 {% block head %}
-    <script type="module" src="../assets/recipe.js?v={{ versions["recipe.js"] }}"></script>
+    <script type="module" src="{{ root }}assets/recipe.js?v={{ versions["recipe.js"] }}"></script>
 {% endblock %}
 {% block body %}
     <nav class="detail-nav">
-      <a href="../index.html" aria-label="{{ t.back }}">←</a>
+      <a href="{{ root }}index.html" aria-label="{{ t.back }}">←</a>
 {% if edit_url %}
       <a href="{{ edit_url }}" aria-label="{{ t.edit }}" title="{{ t.edit }}" target="_blank" rel="noopener">✎</a>
 {% endif %}
@@ -19,7 +19,7 @@
               {%- for item in recipe.properties %}<div class="recipe-property"><dt>{{ item.name }}</dt><dd>{{ item.value|display }}</dd></div>{% endfor -%}
             </dl>
             <div class="recipe-tags" id="recipe-tags">
-              {%- for tag in recipe.tags %}<a class="tag" href="../index.html?tag={{ tag|urlquote }}">{{ tag }}</a>{% endfor -%}
+              {%- for tag in recipe.tags %}<a class="tag" href="{{ root }}index.html?tag={{ tag|urlquote }}">{{ tag }}</a>{% endfor -%}
             </div>
           </div>
         </header>
@@ -41,7 +41,7 @@
           </ul>
         </section>
 {% if recipe.main_image %}
-        <figure class="recipe-main-image">{{ picture(recipe, recipe.main_image, recipe.title, lazy=False) }}</figure>
+        <figure class="recipe-main-image">{{ picture(recipe, recipe.main_image, recipe.title, root=root, lazy=False) }}</figure>
 {% endif %}
         <div class="recipe-content" id="recipe-content">{{ content }}</div>
 {% if diagram %}
@@ -51,7 +51,7 @@
         </section>
 {% endif %}
         <div class="recipe-gallery" id="recipe-gallery">
-          {%- for image in recipe.gallery %}{{ figure(recipe, image, gallery_alt(recipe, image, loop.index, lang)) }}{% endfor -%}
+          {%- for image in recipe.gallery %}{{ figure(recipe, image, gallery_alt(recipe, image, loop.index, lang), root) }}{% endfor -%}
         </div>
       </article>
     </main>

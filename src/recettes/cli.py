@@ -136,6 +136,14 @@ def build_command(
             "Pass an empty string to hide it",
         ),
     ] = DEFAULT_LICENSE,
+    recipes_folder: Annotated[
+        str,
+        typer.Option(
+            "--recipes-folder",
+            help="Folder of the recipe pages in the website. Pass an empty string to put "
+            "them beside the home page (e.g. /cake.html instead of /recipes/cake.html)",
+        ),
+    ] = "recipes",
 ) -> None:
     """Build the static recipe website."""
     options = BuildOptions(
@@ -150,6 +158,7 @@ def build_command(
         cache_dir=cache_dir,
         lang=lang,
         description=description,
+        recipes_folder=recipes_folder,
     )
     # On stderr, like warnings, which are shown above the bar. Not animated outside terminals.
     columns = (TextColumn("{task.description}"), BarColumn(), MofNCompleteColumn())

@@ -116,13 +116,19 @@ def classify_images(
     return main, sections, gallery
 
 
-def local_link_targets(paths: list[Path], images: dict[str, list[Path]]) -> dict[Path, str]:
-    """Map source files that end up in the site to their URL from a recipe page."""
+def local_link_targets(
+    paths: list[Path], images: dict[str, list[Path]], root: str = "../"
+) -> dict[Path, str]:
+    """Map source files that end up in the site to their URL from a recipe page.
+
+    Recipe pages are all in the same folder, and `root` leads from it to the site root.
+    """
     targets = {}
     for path in paths:
-        targets[path.resolve()] = f"../recipes/{quote(path.stem, safe='-_')}.html"
+        targets[path.resolve()] = f"{quote(path.stem, safe='-_')}.html"
         for image in images[path.stem]:
-            targets[image.resolve()] = f"../assets/images/{quote(output_name(image), safe='-_.')}"
+            name = quote(output_name(image), safe="-_.")
+            targets[image.resolve()] = f"{root}assets/images/{name}"
     return targets
 
 
@@ -142,15 +148,20 @@ def parse_portions(value: object) -> int | None:
     return portions if portions >= 1 else None
 
 
-def load_recipes(source: Path, simple_mode: bool = True, diagrams: bool = True) -> list[Recipe]:
-    """Read and check all recipes of the source directory (its top level only)."""
+def load_recipes(
+    source: Path, simple_mode: bool = True, diagrams: bool = True, root: str = "../"
+) -> list[Recipe]:
+    """Read and check all recipes of the source directory (its top level only).
+
+    `root` is the path from recipe pages to the site root, for links to pictures.
+    """
     if not source.is_dir():
         fail(f"Recipe directory does not exist: {source}")
     paths = sorted(path for path in source.glob("*.md") if path.is_file())
     if not paths:
         fail(f"No Markdown recipes found in {source}")
     images = assign_images(source, {path.stem for path in paths})
-    link_targets = local_link_targets(paths, images)
+    link_targets = local_link_targets(paths, images, root)
     return [
         load_recipe(path, link_targets, images[path.stem], simple_mode, diagrams) for path in paths
     ]

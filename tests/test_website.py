@@ -485,3 +485,80 @@ def test_diagrams_follow_the_option_unless_the_recipe_says_otherwise(tmp_path: P
     assert build_one(tmp_path, "---\ndiagram: true\n---\n" + step, diagrams=False) != ""
     assert build_one(tmp_path, "---\ndiagram: false\n---\n" + step) == ""
     assert "diagram</dt>" not in (tmp_path / "site/recipes/recipe.html").read_text("utf-8")
+
+
+def test_recipe_pages_beside_the_home_page(tmp_path: Path) -> None:
+    source = tmp_path / "recipes"
+    source.mkdir()
+    (source / "tarte.md").write_text(
+        "---\ntags: dessert\n---\n\n# Étape 1\n\nAvec du [caramel](caramel.md).\n",
+        encoding="utf-8",
+    )
+    (source / "caramel.md").write_text("Du caramel.\n", encoding="utf-8")
+    (source / "tarte.jpg").write_bytes(b"fake jpeg")
+    (source / "tarte-etape-1.jpg").write_bytes(b"fake jpeg")
+    output = tmp_path / "site"
+    output.mkdir()
+    (output / "404.html").write_text("Not found", encoding="utf-8")
+    (output / "old.html").write_text("<meta name=\"generator\" content=\"Recettes\">\n")
+    options = BuildOptions(recipes_folder="", base_url="https://example.com/")
+
+    build(source, output, options)
+
+    assert not (output / "recipes").exists()
+    assert not (output / "old.html").exists()
+    assert (output / "404.html").read_text(encoding="utf-8") == "Not found"
+    index = (output / "index.html").read_text(encoding="utf-8")
+    assert '<a href="tarte.html"><div class="card-body">' in index
+    assert '"href_matches": "*.html"' in index
+    recipe = (output / "tarte.html").read_text(encoding="utf-8")
+    assert 'href="assets/style.css?v=' in recipe
+    assert 'src="assets/recipe.js?v=' in recipe
+    assert '<a href="index.html" aria-label="Back">' in recipe
+    assert '<a class="tag" href="index.html?tag=dessert">' in recipe
+    assert '<img src="assets/images/tarte.jpg"' in recipe
+    assert '<img src="assets/images/tarte-etape-1.jpg"' in recipe
+    assert 'href="caramel.html"' in recipe
+    assert '<link rel="canonical" href="https://example.com/tarte.html">' in recipe
+    sitemap = (output / "sitemap.xml").read_text(encoding="utf-8")
+    assert "<loc>https://example.com/tarte.html</loc>" in sitemap
+
+    # Removed recipes are not published anymore.
+    (source / "caramel.md").unlink()
+    (source / "tarte.md").write_text("Tarte.\n", encoding="utf-8")
+    build(source, output, options)
+    assert not (output / "caramel.html").exists()
+
+
+def test_nested_recipes_folder(tmp_path: Path) -> None:
+    source = tmp_path / "recipes"
+    source.mkdir()
+    (source / "tarte.md").write_text("Tarte.\n", encoding="utf-8")
+    output = tmp_path / "site"
+
+    build(source, output, BuildOptions(recipes_folder="/fr/recettes/"))
+
+    index = (output / "index.html").read_text(encoding="utf-8")
+    assert '<a href="fr/recettes/tarte.html">' in index
+    recipe = (output / "fr" / "recettes" / "tarte.html").read_text(encoding="utf-8")
+    assert '<a href="../../index.html" aria-label="Back">' in recipe
+
+
+@pytest.mark.parametrize("folder", ["..", "a/../..", "assets", "assets/x"])
+def test_invalid_recipes_folder(tmp_path: Path, folder: str) -> None:
+    source = tmp_path / "recipes"
+    source.mkdir()
+    (source / "tarte.md").write_text("Tarte.\n", encoding="utf-8")
+
+    with pytest.raises(RecettesError, match="Invalid recipes folder"):
+        build(source, tmp_path / "site", BuildOptions(recipes_folder=folder))
+
+
+def test_recipe_named_index_beside_the_home_page(tmp_path: Path) -> None:
+    source = tmp_path / "recipes"
+    source.mkdir()
+    (source / "index.md").write_text("Index.\n", encoding="utf-8")
+
+    with pytest.raises(RecettesError, match="would replace the home page"):
+        build(source, tmp_path / "site", BuildOptions(recipes_folder=""))
+    build(source, tmp_path / "site")

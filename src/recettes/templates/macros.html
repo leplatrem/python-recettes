@@ -16,6 +16,6 @@
 {%- if lazy %} loading="lazy"{% endif %}>
 {%- endmacro %}
 
-{% macro figure(recipe, image, alt) -%}
-<figure>{{ picture(recipe, image, alt) }}</figure>
+{% macro figure(recipe, image, alt, root="../") -%}
+<figure>{{ picture(recipe, image, alt, root=root) }}</figure>
 {%- endmacro %}

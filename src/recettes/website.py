@@ -212,7 +212,7 @@ def build(
             path=recipe_url(recipe, prefix),
             page_type="article",
             description=recipe.excerpt,
-            image=recipe.main_image,
+            image=preview_image(recipe),
             article_tags=recipe.tags,
             t=strings(lang),
             **common,
@@ -298,6 +298,23 @@ def picture_files(recipe: Recipe, image: str, root: str, thumbnail: bool) -> Pic
     srcset = f"{url}small/{name} {small[0]}w, {url}{name} {large[0]}w" if small and large else ""
     sizes = THUMBNAIL_SIZES if thumbnail else PICTURE_SIZES
     return PictureFiles(src=f"{url}{name}", srcset=srcset, sizes=sizes, size=large)
+
+
+def preview_image(recipe: Recipe) -> PictureFiles | None:
+    """Main picture for link previews, from the site root.
+
+    The small version is preferred: messaging apps (WhatsApp...) ignore heavy pictures.
+    """
+    if not recipe.main_image:
+        return None
+    name = recipe.main_image
+    folder = "small/" if f"small/{name}" in recipe.picture_sizes else ""
+    return PictureFiles(
+        src=f"assets/images/{folder}{quote(name, safe='')}",
+        srcset="",
+        sizes="",
+        size=recipe.picture_sizes.get(f"{folder}{name}"),
+    )
 
 
 def gallery_alt(recipe: Recipe, image: str, index: int, lang: str) -> str:

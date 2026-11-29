@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from recettes import __version__
 from recettes.utils import RecettesError
@@ -221,6 +222,25 @@ def test_edit_link_only_when_edit_url_given(tmp_path: Path) -> None:
         'aria-label="Edit (opens in a new tab)" title="Edit (opens in a new tab)" '
         'target="_blank" rel="noopener">✎</a>'
     ) in page
+
+
+def test_open_graph_image_uses_small_picture(tmp_path: Path) -> None:
+    # Messaging apps (WhatsApp...) ignore heavy pictures: share the small version.
+    source = tmp_path / "recipes"
+    source.mkdir()
+    (source / "tarte-aux-pommes.md").write_text("# Tarte\n", encoding="utf-8")
+    Image.new("RGB", (400, 300), "red").save(source / "tarte-aux-pommes.jpg")
+    output = tmp_path / "site"
+
+    build(source, output, BuildOptions(base_url="https://example.com/", image_width=200))
+
+    recipe = (output / "recipes" / "tarte-aux-pommes.html").read_text(encoding="utf-8")
+    assert (
+        '<meta property="og:image" '
+        'content="https://example.com/assets/images/small/tarte-aux-pommes.jpg">'
+    ) in recipe
+    assert '<meta property="og:image:width" content="100">' in recipe
+    assert '<meta property="og:image:height" content="75">' in recipe
 
 
 def test_open_graph_tags(tmp_path: Path) -> None:
@@ -500,7 +520,7 @@ def test_recipe_pages_beside_the_home_page(tmp_path: Path) -> None:
     output = tmp_path / "site"
     output.mkdir()
     (output / "404.html").write_text("Not found", encoding="utf-8")
-    (output / "old.html").write_text("<meta name=\"generator\" content=\"Recettes\">\n")
+    (output / "old.html").write_text('<meta name="generator" content="Recettes">\n')
     options = BuildOptions(recipes_folder="", base_url="https://example.com/")
 
     build(source, output, options)

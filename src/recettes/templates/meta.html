@@ -15,7 +15,11 @@
     <meta property="og:description" content="{{ description }}">
 {% endif %}
 {% if image %}
-    <meta property="og:image" content="{{ base_url }}assets/images/{{ image|urlquote }}">
+    <meta property="og:image" content="{{ base_url }}{{ image.src }}">
+{% if image.size %}
+    <meta property="og:image:width" content="{{ image.size[0] }}">
+    <meta property="og:image:height" content="{{ image.size[1] }}">
+{% endif %}
 {% endif %}
 {% for tag in article_tags %}
     <meta property="article:tag" content="{{ tag }}">

@@ -10,6 +10,7 @@ Look at the [examples/](./examples/) folder and how it turned into [this website
 * [Alex's recipes](https://recettes.notmyidea.org/)
 * [Nyota33's recipes](https://nyota33.github.io/python-recettes/)
 * [Ari's recipes](https://recetas.ariadnamvalls.com/)
+* [Mamie Lucette's recipes](https://lucette.leplat.re/)
 
 ## Recipe format
 

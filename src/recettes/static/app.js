@@ -44,11 +44,17 @@ function updateRecipes() {
     document.documentElement.lang,
   );
   let count = 0;
+  const resultTagCounts = new Map();
   for (const card of cards) {
     card.element.hidden =
       !card.search.includes(query) ||
       Boolean(activeTag && !card.tags.includes(activeTag));
-    count += card.element.hidden ? 0 : 1;
+    if (!card.element.hidden) {
+      count += 1;
+      for (const tag of card.tags) {
+        resultTagCounts.set(tag, (resultTagCounts.get(tag) || 0) + 1);
+      }
+    }
   }
   const { none, one, other } = searchStatus.dataset;
   const filtered = query || activeTag;
@@ -60,6 +66,9 @@ function updateRecipes() {
       : message.replace("{count}", count);
   for (const button of tagButtons) {
     const active = button.dataset.tag === activeTag;
+    const tagCount = resultTagCounts.get(button.dataset.tag) || 0;
+    button.hidden = tagCount === 0 && !active;
+    button.querySelector("[data-tag-count]").textContent = tagCount;
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   }

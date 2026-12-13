@@ -90,16 +90,23 @@ def assign_images(source: Path, recipe_stems: set[str]) -> dict[str, list[Path]]
         ]
         if owners:
             images[max(owners, key=len)].append(path)
-    published: set[str] = set()
+    published: dict[str, Path] = {}
     unique_images: dict[str, list[Path]] = {stem: [] for stem in recipe_stems}
     for stem, paths in images.items():
         paths.sort(key=lambda path: natural_key(path.name))
         for path in paths:
             name = output_name(path)
             folded_name = name.casefold()
-            if folded_name not in published:
-                published.add(folded_name)
-                unique_images[stem].append(path)
+            previous = published.get(folded_name)
+            if previous is not None:
+                if output_name(previous) == name:
+                    fail(
+                        f"Pictures '{previous.name}' and '{path.name}' would both be "
+                        f"published as '{name}'. Rename one of them."
+                    )
+                continue
+            published[folded_name] = path
+            unique_images[stem].append(path)
     return unique_images
 
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import datetime
+import email.utils
 import hashlib
 import json
 import shutil
@@ -245,6 +247,16 @@ def build(
         **common,
     )
     (destination / "index.html").write_text(index, encoding="utf-8")
+    (destination / "feed.xml").write_text(
+        render_template(
+            "feed.xml",
+            base_url=base_url,
+            title=options.title,
+            recipes=recipes,
+            recipes_folder=prefix,
+        ),
+        encoding="utf-8",
+    )
     sitemap = destination / "sitemap.xml"
     if options.base_url:
         sitemap.write_text(
@@ -436,6 +448,9 @@ TEMPLATES.filters.update(
     json=lambda value: json.dumps(value, ensure_ascii=False),
     quantity=quantity,
     urlquote=lambda text: quote(text, safe="-_.!~*()"),
+    rfc822=lambda timestamp: email.utils.format_datetime(
+        datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc)
+    ),
 )
 # Jinja2 types its globals after its own defaults.
 template_globals: dict[str, Any] = TEMPLATES.globals

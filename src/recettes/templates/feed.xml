@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>{{ title }}</title>
+    <link>{{ base_url }}</link>
+    <description>{{ title }}</description>
+    <language>{{ recipes[0].lang or "en" }}</language>
+{% for recipe in recipes %}
+    <item>
+      <title>{{ recipe.title }}</title>
+      <link>{{ base_url }}{{ recipe_url(recipe, recipes_folder) }}</link>
+      <guid>{{ base_url }}{{ recipe_url(recipe, recipes_folder) }}</guid>
+      <description>{{ recipe.excerpt }}</description>
+      <pubDate>{{ recipe.path.stat().st_mtime|rfc822 }}</pubDate>
+    </item>
+{% endfor %}
+  </channel>
+</rss>

@@ -57,6 +57,11 @@
   transition: none;
 }
 
+.recipe-card > a,
+.recipe-card.has-image > a {
+  padding-left: 0;
+}
+
 .recipe-card:hover {
   transform: none;
   border-color: var(--line);
@@ -101,10 +106,6 @@
 }
 
 @media (max-width: 480px) {
-  .recipe-card:not(.has-image) > a {
-    padding-left: 12px;
-  }
-
   .recipe-card h2 {
     font-size: 1.25rem;
   }

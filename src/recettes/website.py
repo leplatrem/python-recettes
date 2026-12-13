@@ -449,7 +449,7 @@ TEMPLATES.filters.update(
     quantity=quantity,
     urlquote=lambda text: quote(text, safe="-_.!~*()"),
     rfc822=lambda timestamp: email.utils.format_datetime(
-        datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc)
+        datetime.datetime.fromtimestamp(timestamp, datetime.UTC)
     ),
 )
 # Jinja2 types its globals after its own defaults.

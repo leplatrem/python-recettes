@@ -50,7 +50,10 @@ def test_simple_mode_volumes_and_unknown_density_warning(
     write_recipe_files,
 ) -> None:
     source = write_recipe_files({
-        "cake.md": "Mix {{ 110g of flour }}, {{ 1 tbsp of oil }}, {{ 3 eggs }} and {{ 50g of ginger }}.\n"
+        "cake.md": (
+            "Mix {{ 110g of flour }}, {{ 1 tbsp of oil }}, {{ 3 eggs }} "
+            "and {{ 50g of ginger }}.\n"
+        )
     })
     output = tmp_path / "site"
 

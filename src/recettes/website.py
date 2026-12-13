@@ -43,6 +43,7 @@ DEFAULT_LICENSE = "[Copyrights CC-BY](https://creativecommons.org/licenses/by/4.
 # thumbnail), so pictures stay sharp on high-density (retina) screens.
 DEFAULT_IMAGE_WIDTH = 2 * 760
 DEFAULT_THUMBNAIL_WIDTH = 2 * 112
+THEMES = ("default", "minimalist")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -64,6 +65,7 @@ class BuildOptions:
     lang: str = ""
     # Folder of the recipe pages in the website, or "" to put them beside the home page.
     recipes_folder: str = "recipes"
+    theme: str = "default"
 
 
 def recipes_folder_prefix(folder: str) -> str:
@@ -132,6 +134,8 @@ def build(
     Resizing pictures takes time: `progress` is called after each one is published.
     """
     options = options or BuildOptions()
+    if options.theme not in THEMES:
+        fail(f"Unknown theme '{options.theme}'. Choose from: {', '.join(THEMES)}")
     source = source.resolve()
     destination = destination.resolve()
     cache_dir = options.cache_dir.resolve() if options.cache_dir else None
@@ -165,8 +169,14 @@ def build(
     assets.mkdir(parents=True, exist_ok=True)
     # Content hashes appended to asset URLs, so browsers never use stale cached copies.
     versions = {}
-    for filename in ("style.css", "app.js", "recipe.js", "favicon.svg"):
-        content = (static / filename).read_bytes()
+    static_files = {
+        "style.css": f"{options.theme}.css",
+        "app.js": "app.js",
+        "recipe.js": "recipe.js",
+        "favicon.svg": "favicon.svg",
+    }
+    for filename, source_filename in static_files.items():
+        content = (static / source_filename).read_bytes()
         (assets / filename).write_bytes(content)
         digest = hashlib.sha256(content).hexdigest()[:10]
         versions[filename] = digest

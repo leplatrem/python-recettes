@@ -1,6 +1,7 @@
 import hashlib
 import html
 import re
+from importlib import resources
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,26 @@ from PIL import Image
 from recettes import __version__
 from recettes.utils import RecettesError
 from recettes.website import BuildOptions, build, lint
+
+
+@pytest.mark.parametrize(
+    ("theme", "source_theme"),
+    [(None, "default"), ("minimalist", "minimalist")],
+    ids=["default-by-default", "minimalist-selected"],
+)
+def test_build_copies_selected_theme_as_style_css(
+    tmp_path: Path, write_recipe_files, theme: str | None, source_theme: str
+) -> None:
+    source = write_recipe_files({"simple.md": "A simple recipe.\n"})
+    output = tmp_path / "site"
+    options = BuildOptions(theme=theme) if theme else None
+
+    build(source, output, options)
+
+    expected = resources.files("recettes") / "static" / f"{source_theme}.css"
+    assert (output / "assets" / "style.css").read_bytes() == expected.read_bytes()
+    assert not (output / "assets" / "default.css").exists()
+    assert not (output / "assets" / "minimalist.css").exists()
 
 
 def test_simple_mode_volumes_and_unknown_density_warning(

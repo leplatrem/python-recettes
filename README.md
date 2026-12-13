@@ -83,6 +83,12 @@ python -m http.server --directory site/ 8000
 
 Open <http://127.0.0.1:8000>.
 
+Choose the website's visual theme at build time with `--theme`. The `default` theme is used unless `minimalist` is selected:
+
+```sh
+recettes build examples/ --theme minimalist
+```
+
 Check recipe Markdown and local links without generating the site:
 
 ```sh

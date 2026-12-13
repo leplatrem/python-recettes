@@ -57,6 +57,10 @@ def build_command(
         Path, typer.Option("--destination", "-d", help="Generated website directory")
     ] = Path("site"),
     title: Annotated[str, typer.Option("--title", help="Title for the home page")] = "Recipes",
+    theme: Annotated[
+        str,
+        typer.Option("--theme", help="Visual theme: default or minimalist"),
+    ] = "default",
     edit_url: Annotated[
         str | None,
         typer.Option(
@@ -159,6 +163,7 @@ def build_command(
         lang=lang,
         description=description,
         recipes_folder=recipes_folder,
+        theme=theme,
     )
     # On stderr, like warnings, which are shown above the bar. Not animated outside terminals.
     columns = (TextColumn("{task.description}"), BarColumn(), MofNCompleteColumn())

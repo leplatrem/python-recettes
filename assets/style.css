@@ -554,6 +554,16 @@ input {
   border-bottom: 1px solid var(--line-soft);
 }
 
+.ingredient-list li:last-child {
+  border-bottom: 0;
+}
+
+@media (min-width: 680px) {
+  .ingredient-list li:nth-child(2n + 1):nth-last-child(2) {
+    border-bottom: 0;
+  }
+}
+
 .recipe-content a {
   color: var(--accent);
   text-decoration: underline;

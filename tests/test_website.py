@@ -12,14 +12,13 @@ from recettes.website import BuildOptions, build, lint
 
 
 def test_simple_mode_volumes_and_unknown_density_warning(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    write_recipe_files,
 ) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "cake.md").write_text(
-        "Mix {{ 110g of flour }}, {{ 1 tbsp of oil }}, {{ 3 eggs }} and {{ 50g of ginger }}.\n",
-        encoding="utf-8",
-    )
+    source = write_recipe_files({
+        "cake.md": "Mix {{ 110g of flour }}, {{ 1 tbsp of oil }}, {{ 3 eggs }} and {{ 50g of ginger }}.\n"
+    })
     output = tmp_path / "site"
 
     build(source, output)
@@ -33,46 +32,51 @@ def test_simple_mode_volumes_and_unknown_density_warning(
     assert "'cake.md': unknown density for 'of ginger'" in capsys.readouterr().err
 
 
-def test_simple_toggle_hidden_without_measurable_ingredients(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "eggs.md").write_text("Boil {{ 2 eggs }}.\n", encoding="utf-8")
+@pytest.mark.parametrize(
+    ("filename", "recipe", "options"),
+    [
+        ("eggs", "Boil {{ 2 eggs }}.\n", BuildOptions()),
+        (
+            "cake",
+            "Mix {{ 110g of flour }} and {{ 50g of ginger }}.\n",
+            BuildOptions(simple_mode=False),
+        ),
+    ],
+    ids=["no-measurable-ingredients", "simple-mode-disabled"],
+)
+def test_simple_toggle_hidden_without_simple_quantities(
+    tmp_path: Path,
+    write_recipe_files,
+    capsys: pytest.CaptureFixture[str],
+    filename: str,
+    recipe: str,
+    options: BuildOptions,
+) -> None:
+    source = write_recipe_files({f"{filename}.md": recipe})
     output = tmp_path / "site"
 
-    build(source, output)
+    build(source, output, options)
 
-    recipe = (output / "recipes" / "eggs.html").read_text(encoding="utf-8")
-    assert '<label class="simple-toggle" title="🥛 = 200 ml, 🥄 = 15 ml" hidden>' in recipe
-
-
-def test_simple_mode_can_be_disabled(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "cake.md").write_text(
-        "Mix {{ 110g of flour }} and {{ 50g of ginger }}.\n", encoding="utf-8"
-    )
-    output = tmp_path / "site"
-
-    build(source, output, BuildOptions(simple_mode=False))
-
-    recipe = (output / "recipes" / "cake.html").read_text(encoding="utf-8")
-    assert '<label class="simple-toggle" title="🥛 = 200 ml, 🥄 = 15 ml" hidden>' in recipe
-    assert "data-ml" not in recipe
-    assert "unknown density" not in capsys.readouterr().err
+    page = (output / "recipes" / f"{filename}.html").read_text(encoding="utf-8")
+    assert '<label class="simple-toggle" title="🥛 = 200 ml, 🥄 = 15 ml" hidden>' in page
+    if not options.simple_mode:
+        assert "data-ml" not in page
+        assert "unknown density" not in capsys.readouterr().err
 
 
-def test_build_recipe_site_with_frontmatter_images_and_portion_controls(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "soupe-oignon.md").write_text(
-        "---\ntitle: Soupe à l'oignon\nportions: 4\npreparation: 45\n"
-        "cuisson: 15\ntags: hiver, soupe\nlang: fr\nauteur: Test\n---\n\n"
-        "# Préparation\n\nMélangez {{ 4 oignons }} et {{ 50g de beurre }}.\n\n"
-        "Ajoutez {{ 20 g de beurre }} et {{ 1/2 cac de sel }}.\n"
-        "Goûtez, puis ajoutez {{ 0.5cac de sel }} si besoin.\n",
-        encoding="utf-8",
-    )
-    (source / "soupe-oignon-1.jpg").write_bytes(b"fake jpeg")
+def test_build_recipe_site_with_frontmatter_images_and_portion_controls(
+    tmp_path: Path, write_recipe_files
+) -> None:
+    source = write_recipe_files({
+        "soupe-oignon.md": (
+            "---\ntitle: Soupe à l'oignon\nportions: 4\npreparation: 45\n"
+            "cuisson: 15\ntags: hiver, soupe\nlang: fr\nauteur: Test\n---\n\n"
+            "# Préparation\n\nMélangez {{ 4 oignons }} et {{ 50g de beurre }}.\n\n"
+            "Ajoutez {{ 20 g de beurre }} et {{ 1/2 cac de sel }}.\n"
+            "Goûtez, puis ajoutez {{ 0.5cac de sel }} si besoin.\n"
+        ),
+        "soupe-oignon-1.jpg": b"fake jpeg",
+    })
     output = tmp_path / "site"
 
     assert build(source, output) == 1
@@ -125,12 +129,10 @@ def test_build_recipe_site_with_frontmatter_images_and_portion_controls(tmp_path
 
 
 def test_recipe_without_portions_has_no_toggle_and_properties_are_optional(
-    tmp_path: Path,
+    tmp_path: Path, write_recipe_files
 ) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "simple.md").write_text(
-        "---\ntitle: Simple\ntags: quick\n---\n\nJust a recipe.\n", encoding="utf-8"
+    source = write_recipe_files(
+        {"simple.md": "---\ntitle: Simple\ntags: quick\n---\n\nJust a recipe.\n"}
     )
     output = tmp_path / "site"
 
@@ -143,10 +145,8 @@ def test_recipe_without_portions_has_no_toggle_and_properties_are_optional(
     assert "<p>Just a recipe.</p>" in recipe
 
 
-def test_asset_urls_are_versioned_with_content_hash(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "simple.md").write_text("Just a recipe.\n", encoding="utf-8")
+def test_asset_urls_are_versioned_with_content_hash(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({"simple.md": "Just a recipe.\n"})
     output = tmp_path / "site"
 
     build(source, output)
@@ -165,17 +165,22 @@ def test_asset_urls_are_versioned_with_content_hash(tmp_path: Path) -> None:
     assert not re.search(r"\{\{ \w+ \}\}", index + recipe)
 
 
-def test_images_are_placed_as_main_picture_in_sections_or_gallery(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "tarte.md").write_text(
-        "---\ntitle: Tarte\n---\n\n# Préparation\n\n## Étape 1\n\nÉtalez la pâte.\n\n"
-        "## Étape 2\n\nAjoutez {{ 3 pommes }}.\n",
-        encoding="utf-8",
+def test_images_are_placed_as_main_picture_in_sections_or_gallery(
+    tmp_path: Path, write_recipe_files
+) -> None:
+    source = write_recipe_files(
+        {
+            "tarte.md": (
+                "---\ntitle: Tarte\n---\n\n# Préparation\n\n## Étape 1\n\nÉtalez la pâte.\n\n"
+                "## Étape 2\n\nAjoutez {{ 3 pommes }}.\n"
+            ),
+            "tarte-citron.md": "Une autre tarte.\n",
+            "tarte.jpg": b"fake",
+            "tarte-etape-1.png": b"fake",
+            "tarte-inconnu.webp": b"fake",
+            "tarte-citron.jpg": b"fake",
+        }
     )
-    (source / "tarte-citron.md").write_text("Une autre tarte.\n", encoding="utf-8")
-    for name in ("tarte.jpg", "tarte-etape-1.png", "tarte-inconnu.webp", "tarte-citron.jpg"):
-        (source / name).write_bytes(b"fake")
     output = tmp_path / "site"
 
     build(source, output)
@@ -201,10 +206,8 @@ def test_images_are_placed_as_main_picture_in_sections_or_gallery(tmp_path: Path
     assert 'src="../assets/images/tarte-citron.jpg"' in other
 
 
-def test_edit_link_only_when_edit_url_given(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "soupe oignon.md").write_text("Hello", encoding="utf-8")
+def test_edit_link_only_when_edit_url_given(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({"soupe oignon.md": "Hello"})
 
     build(source, tmp_path / "plain")
     plain = (tmp_path / "plain" / "recipes" / "soupe oignon.html").read_text(encoding="utf-8")
@@ -224,11 +227,9 @@ def test_edit_link_only_when_edit_url_given(tmp_path: Path) -> None:
     ) in page
 
 
-def test_open_graph_image_uses_small_picture(tmp_path: Path) -> None:
+def test_open_graph_image_uses_small_picture(tmp_path: Path, write_recipe_files) -> None:
     # Messaging apps (WhatsApp...) ignore heavy pictures: share the small version.
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "tarte-aux-pommes.md").write_text("# Tarte\n", encoding="utf-8")
+    source = write_recipe_files({"tarte-aux-pommes.md": "# Tarte\n"})
     Image.new("RGB", (400, 300), "red").save(source / "tarte-aux-pommes.jpg")
     output = tmp_path / "site"
 
@@ -243,14 +244,11 @@ def test_open_graph_image_uses_small_picture(tmp_path: Path) -> None:
     assert '<meta property="og:image:height" content="75">' in recipe
 
 
-def test_open_graph_tags(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "tarte.md").write_text(
-        '---\ntitle: Tarte "citron"\ntags: dessert, été\n---\n\nUne tarte acidulée.\n',
-        encoding="utf-8",
-    )
-    (source / "tarte.jpg").write_bytes(b"fake jpeg")
+def test_open_graph_tags(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({
+        "tarte.md": '---\ntitle: Tarte "citron"\ntags: dessert, été\n---\n\nUne tarte acidulée.\n',
+        "tarte.jpg": b"fake jpeg",
+    })
     output = tmp_path / "site"
 
     build(
@@ -294,11 +292,10 @@ def test_open_graph_tags(tmp_path: Path) -> None:
     assert '<meta name="description" content="Family recipes">' in index
 
 
-def test_open_graph_tags_without_base_url(tmp_path: Path, no_ci_env: pytest.MonkeyPatch) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "tarte.md").write_text("Une tarte.\n", encoding="utf-8")
-    (source / "tarte.jpg").write_bytes(b"fake jpeg")
+def test_open_graph_tags_without_base_url(
+    tmp_path: Path, no_ci_env, write_recipe_files
+) -> None:
+    source = write_recipe_files({"tarte.md": "Une tarte.\n", "tarte.jpg": b"fake jpeg"})
     output = tmp_path / "site"
 
     build(source, output)
@@ -311,10 +308,8 @@ def test_open_graph_tags_without_base_url(tmp_path: Path, no_ci_env: pytest.Monk
     assert not (output / "sitemap.xml").exists()
 
 
-def test_license_shown_in_footer(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "eggs.md").write_text("Boil {{ 2 eggs }}.\n", encoding="utf-8")
+def test_license_shown_in_footer(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({"eggs.md": "Boil {{ 2 eggs }}.\n"})
 
     build(source, tmp_path / "default")
     for page in ("index.html", "recipes/eggs.html"):
@@ -333,12 +328,10 @@ def test_license_shown_in_footer(tmp_path: Path) -> None:
     assert "—" not in html.split('class="site-footer"')[1]
 
 
-def test_build_removes_outputs_of_deleted_recipes(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "soup.md").write_text("Hot.", encoding="utf-8")
-    (source / "cake.md").write_text("Sweet.", encoding="utf-8")
-    (source / "cake.jpg").write_bytes(b"fake jpeg")
+def test_build_removes_outputs_of_deleted_recipes(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files(
+        {"soup.md": "Hot.", "cake.md": "Sweet.", "cake.jpg": b"fake jpeg"}
+    )
     output = tmp_path / "site"
     build(source, output)
     (output / "CNAME").write_text("recipes.example.com", encoding="utf-8")
@@ -354,11 +347,9 @@ def test_build_removes_outputs_of_deleted_recipes(tmp_path: Path) -> None:
 
 
 def test_lint_checks_links_and_densities(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], write_recipe_files
 ) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "cake.md").write_text("Add {{ 50g of ginger }}.\n", encoding="utf-8")
+    source = write_recipe_files({"cake.md": "Add {{ 50g of ginger }}.\n"})
 
     assert lint(source) == 1
     assert "unknown density for 'of ginger'" in capsys.readouterr().err
@@ -369,11 +360,10 @@ def test_lint_checks_links_and_densities(
         lint(source)
 
 
-def test_interface_language(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "soup.md").write_text("Hot.", encoding="utf-8")
-    (source / "sopa.md").write_text("---\nlang: es\n---\nCaliente.", encoding="utf-8")
+def test_interface_language(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files(
+        {"soup.md": "Hot.", "sopa.md": "---\nlang: es\n---\nCaliente."}
+    )
 
     build(source, tmp_path / "default")
     index = (tmp_path / "default" / "index.html").read_text(encoding="utf-8")
@@ -397,13 +387,13 @@ def test_interface_language(tmp_path: Path) -> None:
     assert 'aria-label="Retour"' in soup
 
 
-def test_build_reports_progress_of_pictures(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "soup.md").write_text("Hot.", encoding="utf-8")
-    (source / "soup.jpg").write_bytes(b"fake jpeg")
-    (source / "soup-1.jpg").write_bytes(b"fake jpeg")
-    (source / "cake.md").write_text("Sweet.", encoding="utf-8")
+def test_build_reports_progress_of_pictures(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({
+        "soup.md": "Hot.",
+        "soup.jpg": b"fake jpeg",
+        "soup-1.jpg": b"fake jpeg",
+        "cake.md": "Sweet.",
+    })
     calls = []
 
     build(source, tmp_path / "site", progress=lambda *args: calls.append(args))
@@ -490,12 +480,16 @@ def test_ingredients_without_emphasis_go_to_the_next_step(tmp_path: Path) -> Non
     assert diagram.count('<div class="schema-step">') == 2
 
 
-def test_recipe_without_emphasis_has_no_diagram(tmp_path: Path) -> None:
-    assert build_one(tmp_path, "Mix {{ 100g flour }}.\n\nBake with {{ 1 egg }}.\n") == ""
-
-
-def test_recipe_without_ingredient_markers_has_no_diagram(tmp_path: Path) -> None:
-    assert build_one(tmp_path, "1. Mix flour and water.\n2. Bake.\n") == ""
+@pytest.mark.parametrize(
+    "markdown",
+    [
+        "Mix {{ 100g flour }}.\n\nBake with {{ 1 egg }}.\n",
+        "1. Mix flour and water.\n2. Bake.\n",
+    ],
+    ids=["no-emphasis", "no-ingredient-markers"],
+)
+def test_recipe_without_diagram_inputs_has_no_diagram(tmp_path: Path, markdown: str) -> None:
+    assert build_one(tmp_path, markdown) == ""
 
 
 def test_diagrams_follow_the_option_unless_the_recipe_says_otherwise(tmp_path: Path) -> None:
@@ -507,16 +501,13 @@ def test_diagrams_follow_the_option_unless_the_recipe_says_otherwise(tmp_path: P
     assert "diagram</dt>" not in (tmp_path / "site/recipes/recipe.html").read_text("utf-8")
 
 
-def test_recipe_pages_beside_the_home_page(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "tarte.md").write_text(
-        "---\ntags: dessert\n---\n\n# Étape 1\n\nAvec du [caramel](caramel.md).\n",
-        encoding="utf-8",
-    )
-    (source / "caramel.md").write_text("Du caramel.\n", encoding="utf-8")
-    (source / "tarte.jpg").write_bytes(b"fake jpeg")
-    (source / "tarte-etape-1.jpg").write_bytes(b"fake jpeg")
+def test_recipe_pages_beside_the_home_page(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({
+        "tarte.md": "---\ntags: dessert\n---\n\n# Étape 1\n\nAvec du [caramel](caramel.md).\n",
+        "caramel.md": "Du caramel.\n",
+        "tarte.jpg": b"fake jpeg",
+        "tarte-etape-1.jpg": b"fake jpeg",
+    })
     output = tmp_path / "site"
     output.mkdir()
     (output / "404.html").write_text("Not found", encoding="utf-8")
@@ -550,10 +541,8 @@ def test_recipe_pages_beside_the_home_page(tmp_path: Path) -> None:
     assert not (output / "caramel.html").exists()
 
 
-def test_nested_recipes_folder(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "tarte.md").write_text("Tarte.\n", encoding="utf-8")
+def test_nested_recipes_folder(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({"tarte.md": "Tarte.\n"})
     output = tmp_path / "site"
 
     build(source, output, BuildOptions(recipes_folder="/fr/recettes/"))
@@ -565,19 +554,15 @@ def test_nested_recipes_folder(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("folder", ["..", "a/../..", "assets", "assets/x"])
-def test_invalid_recipes_folder(tmp_path: Path, folder: str) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "tarte.md").write_text("Tarte.\n", encoding="utf-8")
+def test_invalid_recipes_folder(tmp_path: Path, write_recipe_files, folder: str) -> None:
+    source = write_recipe_files({"tarte.md": "Tarte.\n"})
 
     with pytest.raises(RecettesError, match="Invalid recipes folder"):
         build(source, tmp_path / "site", BuildOptions(recipes_folder=folder))
 
 
-def test_recipe_named_index_beside_the_home_page(tmp_path: Path) -> None:
-    source = tmp_path / "recipes"
-    source.mkdir()
-    (source / "index.md").write_text("Index.\n", encoding="utf-8")
+def test_recipe_named_index_beside_the_home_page(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({"index.md": "Index.\n"})
 
     with pytest.raises(RecettesError, match="would replace the home page"):
         build(source, tmp_path / "site", BuildOptions(recipes_folder=""))

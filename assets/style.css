@@ -755,3 +755,5 @@ input {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The shared base stylesheet is the default theme. */

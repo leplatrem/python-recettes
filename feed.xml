@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>My Recipes</title>
+    <link>https://leplatrem.github.io/python-recettes/</link>
+    <description>My Recipes</description>
+    <language>en</language>
+    <item>
+      <title>Buckwheat Crêpe Batter Very Long Your Llama&#39;s Ass</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/buckwheat-crepes.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/buckwheat-crepes.html</guid>
+      <description>For Breton savoury crêpes (galettes).</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Caramel</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/caramel.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/caramel.html</guid>
+      <description>How to get it right every time.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Crackers</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/crackers.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/crackers.html</guid>
+      <description>Hard to eat only one.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Crunchy Granola</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/granola.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/granola.html</guid>
+      <description>A budget-friendly classic.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Cookies</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/julia-cookies.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/julia-cookies.html</guid>
+      <description>Julia’s version.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Lemon Ginger Syrup</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/lemon-ginger-syrup.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/lemon-ginger-syrup.html</guid>
+      <description>Squeeze 0.5L of lemon juice.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Lemon Tart</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/lemon-tart.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/lemon-tart.html</guid>
+      <description>Beat 75g of sugar with 2 whole eggs and 3 egg yolks.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Onion Soup</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/onion-soup.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/onion-soup.html</guid>
+      <description>A winter classic that always pleases.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>Walnut Cake</title>
+      <link>https://leplatrem.github.io/python-recettes/recipes/walnut-cake.html</link>
+      <guid>https://leplatrem.github.io/python-recettes/recipes/walnut-cake.html</guid>
+      <description>From Mamie Lucette.</description>
+      <pubDate>Sun, 13 Dec 2026 10:11:01 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

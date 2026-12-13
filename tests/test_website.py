@@ -26,10 +26,22 @@ def test_build_copies_selected_theme_as_style_css(
 
     build(source, output, options)
 
-    expected = resources.files("recettes") / "static" / f"{source_theme}.css"
-    assert (output / "assets" / "style.css").read_bytes() == expected.read_bytes()
+    static = resources.files("recettes") / "static"
+    expected = (
+        (static / "base.css").read_bytes()
+        + b"\n"
+        + (static / f"{source_theme}.css").read_bytes()
+    )
+    assert (output / "assets" / "style.css").read_bytes() == expected
     assert not (output / "assets" / "default.css").exists()
     assert not (output / "assets" / "minimalist.css").exists()
+
+
+def test_build_rejects_unknown_theme(tmp_path: Path, write_recipe_files) -> None:
+    source = write_recipe_files({"simple.md": "A simple recipe.\n"})
+
+    with pytest.raises(RecettesError, match="Unknown theme"):
+        build(source, tmp_path / "site", BuildOptions(theme="unknown"))
 
 
 def test_simple_mode_volumes_and_unknown_density_warning(

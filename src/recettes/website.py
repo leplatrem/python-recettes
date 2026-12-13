@@ -170,13 +170,14 @@ def build(
     # Content hashes appended to asset URLs, so browsers never use stale cached copies.
     versions = {}
     static_files = {
-        "style.css": f"{options.theme}.css",
-        "app.js": "app.js",
-        "recipe.js": "recipe.js",
-        "favicon.svg": "favicon.svg",
+        "style.css": (static / "base.css").read_bytes()
+        + b"\n"
+        + (static / f"{options.theme}.css").read_bytes(),
+        "app.js": (static / "app.js").read_bytes(),
+        "recipe.js": (static / "recipe.js").read_bytes(),
+        "favicon.svg": (static / "favicon.svg").read_bytes(),
     }
-    for filename, source_filename in static_files.items():
-        content = (static / source_filename).read_bytes()
+    for filename, content in static_files.items():
         (assets / filename).write_bytes(content)
         digest = hashlib.sha256(content).hexdigest()[:10]
         versions[filename] = digest

@@ -54,7 +54,7 @@ class Recipe:
 
     @property
     def slug(self) -> str:
-        return self.path.stem
+        return self.path.stem.casefold()
 
 
 def parse_tags(value: object) -> list[str]:
@@ -74,26 +74,33 @@ def assign_images(source: Path, recipe_stems: set[str]) -> dict[str, list[Path]]
     `tart-lemon.md` (when it exists) rather than to `tart.md`.
     """
     images: dict[str, list[Path]] = {stem: [] for stem in recipe_stems}
-    for path in source.iterdir():
+    folded_stems = {stem.casefold(): stem for stem in recipe_stems}
+    paths = sorted(
+        source.iterdir(),
+        key=lambda path: (path.name.casefold(), path.name != path.name.casefold(), path.name),
+    )
+    for path in paths:
         if not path.is_file() or path.suffix.lower() not in IMAGE_EXTENSIONS:
             continue
+        folded_name = path.stem.casefold()
         owners = [
-            stem for stem in recipe_stems if path.stem == stem or path.stem.startswith(stem + "-")
+            stem
+            for folded, stem in folded_stems.items()
+            if folded_name == folded or folded_name.startswith(folded + "-")
         ]
         if owners:
             images[max(owners, key=len)].append(path)
-    published: dict[str, Path] = {}
-    for paths in images.values():
+    published: set[str] = set()
+    unique_images: dict[str, list[Path]] = {stem: [] for stem in recipe_stems}
+    for stem, paths in images.items():
         paths.sort(key=lambda path: natural_key(path.name))
         for path in paths:
             name = output_name(path)
-            if name in published:
-                fail(
-                    f"Pictures '{published[name].name}' and '{path.name}' would both be "
-                    f"published as '{name}'. Rename one of them."
-                )
-            published[name] = path
-    return images
+            folded_name = name.casefold()
+            if folded_name not in published:
+                published.add(folded_name)
+                unique_images[stem].append(path)
+    return unique_images
 
 
 def classify_images(
@@ -107,9 +114,9 @@ def classify_images(
     for image in images:
         suffix = image.stem[len(stem) + 1 :]
         name = output_name(image)
-        if image.stem == stem and main is None:
+        if image.stem.casefold() == stem.casefold() and main is None:
             main = name
-        elif suffix and suffix in heading_slugs:
+        elif suffix and suffix.casefold() in heading_slugs:
             sections.setdefault(suffix, []).append(name)
         else:
             gallery.append(name)
@@ -125,7 +132,7 @@ def local_link_targets(
     """
     targets = {}
     for path in paths:
-        targets[path.resolve()] = f"{quote(path.stem, safe='-_')}.html"
+        targets[path.resolve()] = f"{quote(path.stem.casefold(), safe='-_')}.html"
         for image in images[path.stem]:
             name = quote(output_name(image), safe="-_.")
             targets[image.resolve()] = f"{root}assets/images/{name}"
@@ -157,7 +164,18 @@ def load_recipes(
     """
     if not source.is_dir():
         fail(f"Recipe directory does not exist: {source}")
-    paths = sorted(path for path in source.glob("*.md") if path.is_file())
+    paths = sorted(
+        (path for path in source.iterdir() if path.is_file() and path.suffix.casefold() == ".md"),
+        key=lambda path: (path.stem.casefold(), path.stem != path.stem.casefold(), path.name),
+    )
+    unique_paths = []
+    seen_stems = set()
+    for path in paths:
+        folded_stem = path.stem.casefold()
+        if folded_stem not in seen_stems:
+            seen_stems.add(folded_stem)
+            unique_paths.append(path)
+    paths = unique_paths
     if not paths:
         fail(f"No Markdown recipes found in {source}")
     images = assign_images(source, {path.stem for path in paths})
